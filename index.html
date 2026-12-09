@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart Water-Leak Detector: Virtual Demo</title>
+<meta name="claude:search" content="Interactive virtual demo of a Raspberry Pi water-leak detection and alert system. You trigger a leak under a sink, a simulated moisture sensor reacts, detection logic confirms it, and a phone notification appears. Resembles a hardware simulator or IoT dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1b2430;--mute:#667085;--line:#e2e6ec;--water:#3b9be8;--ok:#1f9d55;--bad:#d92d20;--warn:#c77700;--wood:#d9c3a0;--pipe:#8a97a8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--card:#19212b;--ink:#e8edf3;--mute:#98a4b3;--line:#2a3441;--water:#5eb2f5;--ok:#3ec27a;--bad:#ff6b5e;--warn:#f0a93a;--wood:#4a3f2e;--pipe:#6b7888}}
+:root[data-theme="dark"]{--bg:#10151c;--card:#19212b;--ink:#e8edf3;--mute:#98a4b3;--line:#2a3441;--water:#5eb2f5;--ok:#3ec27a;--bad:#ff6b5e;--warn:#f0a93a;--wood:#4a3f2e;--pipe:#6b7888}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:1.3rem;margin:0 0 2px}.sub{color:var(--mute);margin:0 0 14px}
+.grid{display:grid;gap:14px;grid-template-columns:1.5fr 1fr}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h2{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+svg{width:100%;height:auto;display:block}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:8px;cursor:pointer}
+button.p{background:var(--bad);color:#fff;border-color:var(--bad)}button.g{background:var(--ok);color:#fff;border-color:var(--ok)}
+button:active{transform:scale(.97)}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--mute);font-size:.85rem}
+input[type=range]{flex:1}
+.meter{height:14px;background:var(--line);border-radius:7px;overflow:hidden;position:relative}
+.meter i{display:block;height:100%;width:0;background:var(--water);transition:width .2s}
+.meter b{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.stat{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+.badge{padding:3px 10px;border-radius:99px;font-weight:600;font-size:.8rem;background:var(--ok);color:#fff}
+.badge.leak{background:var(--bad)}
+.dots{display:flex;gap:5px}.dots span{width:14px;height:14px;border-radius:50%;background:var(--line)}
+.dots span.on{background:var(--warn)}
+.stack{display:flex;flex-direction:column;gap:14px}
+.phone{background:#0e1218;border-radius:22px;padding:10px;border:3px solid #2b3340;min-height:170px}
+.phone .t{color:#9aa6b6;font-size:.7rem;text-align:center;margin-bottom:6px}
+.notif{background:#f2f4f7;color:#101828;border-radius:12px;padding:8px 10px;margin-bottom:6px;font-size:.8rem;animation:pop .3s}
+.notif.bad{border-left:5px solid #d92d20}.notif.ok{border-left:5px solid #1f9d55}.notif.warn{border-left:5px solid #c77700}
+.notif small{color:#667085;display:block}
+.phone.buzz{animation:buzz .4s 3}
+@keyframes pop{from{transform:translateY(-8px);opacity:0}}
+@keyframes buzz{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#log{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:140px;overflow:auto;color:var(--mute)}
+#log div b{color:var(--ink)}
+.drop{animation:fall .9s linear infinite}
+@keyframes fall{from{transform:translateY(0);opacity:1}to{transform:translateY(95px);opacity:.2}}
+.how{color:var(--mute);font-size:.85rem;margin-top:14px}
+html:root:not([data-theme="x"]):not([data-theme="y"]){--bg:#070b14;--card:rgba(20,28,48,.72);--ink:#e6f1ff;--mute:#8aa0c0;--line:#22304d;--water:#38d0ff;--ok:#2cffa0;--bad:#ff3d6e;--warn:#ffc83d;--wood:#2a2438;--pipe:#5f78a0;color-scheme:dark}
+body{background:radial-gradient(900px 500px at 15% -10%,#16335f55,transparent),radial-gradient(800px 500px at 100% 10%,#5b1d7a44,transparent),var(--bg);background-attachment:fixed}
+h1{background:linear-gradient(90deg,var(--water),#b58cff,var(--ok));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:1.6rem;letter-spacing:.01em}
+.card{backdrop-filter:blur(8px);box-shadow:0 0 0 1px #38d0ff14,0 10px 30px #0008;transition:box-shadow .3s,border-color .3s}
+.card h2{color:var(--water)}
+button{transition:.15s}button:hover{border-color:var(--water);box-shadow:0 0 12px #38d0ff55}
+button.p{box-shadow:0 0 14px #ff3d6e66}button.g{color:#04130c;box-shadow:0 0 14px #2cffa055}
+.meter{box-shadow:inset 0 0 8px #0008}.meter i{background:linear-gradient(90deg,var(--water),#b58cff);box-shadow:0 0 12px var(--water)}
+#pct{font:700 1.6rem ui-monospace,Menlo,Consolas,monospace;color:var(--water);text-shadow:0 0 12px var(--water)}
+#ledP{filter:drop-shadow(0 0 5px #2cffa0)}
+svg text{font-family:ui-monospace,Menlo,Consolas,monospace}
+#pud{filter:drop-shadow(0 0 8px var(--water))}
+.badge{box-shadow:0 0 12px #2cffa066;color:#04130c}.badge.leak{color:#fff;box-shadow:0 0 16px #ff3d6e;animation:pulse .8s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+body.alarm{animation:alarm 1s infinite}
+body.alarm .card{border-color:#ff3d6e88;box-shadow:0 0 22px #ff3d6e44}
+@keyframes alarm{50%{box-shadow:inset 0 0 120px #ff3d6e33}}
+@media(prefers-reduced-motion:reduce){body.alarm,.badge.leak,.drop{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>💧 Smart Water-Leak Detector: Virtual Demo</h1>
+<p class="sub">A software model of the Raspberry Pi, moisture sensor, and phone alert. Start a leak and watch the system respond.</p>
+
+<div class="grid">
+ <div class="card">
+  <h2>Under the sink</h2>
+  <svg viewBox="0 0 420 290" role="img" aria-label="Cabinet under a sink with a pipe, moisture sensor, and Raspberry Pi">
+   <rect x="10" y="10" width="400" height="250" rx="6" fill="none" stroke="var(--line)" stroke-width="3"/>
+   <rect x="10" y="252" width="400" height="26" fill="var(--wood)"/>
+   <text x="18" y="270" font-size="11" fill="var(--mute)">cabinet floor</text>
+   <path d="M140 14 V120 Q140 150 170 150" fill="none" stroke="var(--pipe)" stroke-width="12"/>
+   <path d="M170 150 H210" stroke="var(--pipe)" stroke-width="12"/>
+   <text x="152" y="60" font-size="11" fill="var(--mute)">pipe</text>
+   <circle id="d1" class="drop" cx="140" cy="152" r="5" fill="var(--water)" style="display:none"/>
+   <circle id="d2" class="drop" cx="140" cy="152" r="4" fill="var(--water)" style="display:none;animation-delay:.45s"/>
+   <ellipse id="pud" cx="140" cy="251" rx="0" ry="0" fill="var(--water)" opacity=".75"/>
+   <g transform="translate(320,236)">
+    <rect x="-14" y="0" width="28" height="16" rx="2" fill="#2b6e3f"/>
+    <rect x="-9" y="14" width="4" height="4" fill="#c9a227"/><rect x="5" y="14" width="4" height="4" fill="#c9a227"/>
+    <text x="0" y="-6" font-size="11" text-anchor="middle" fill="var(--mute)">moisture sensor</text>
+   </g>
+   <circle id="wetglow" cx="320" cy="252" r="0" fill="var(--water)" opacity=".4"/>
+   <path id="wire" d="M320 236 C320 190 350 190 350 140" fill="none" stroke="var(--mute)" stroke-width="2.5" stroke-dasharray="5 3"/>
+   <g transform="translate(300,60)">
+    <rect width="100" height="80" rx="6" fill="#1f7a4a"/><rect x="8" y="8" width="40" height="30" rx="3" fill="#aab4c0"/>
+    <rect x="8" y="46" width="84" height="8" fill="#10151c"/>
+    <circle id="ledP" cx="70" cy="18" r="5" fill="#3ec27a"/>
+    <circle id="ledA" cx="86" cy="18" r="5" fill="#4a1d1a"/>
+    <text x="50" y="72" font-size="10" text-anchor="middle" fill="#fff">Raspberry Pi</text>
+    <text x="50" y="-6" font-size="10" text-anchor="middle" fill="var(--mute)">green: power · red: alert</text>
+   </g>
+  </svg>
+  <div class="btns">
+   <button class="p" id="bLeak">💥 Start leak</button>
+   <button id="bStop">🔧 Fix pipe</button>
+   <button class="g" id="bMop">🧽 Mop up water</button>
+   <button id="bSpike">⚡ Noise spike</button>
+   <button id="bSnd">🔇 Sound off</button>
+  </div>
+  <div class="row">Leak speed <input type="range" id="speed" min="1" max="10" value="4"></div>
+  <div class="row">Sensitivity threshold <input type="range" id="thr" min="20" max="90" value="50"><span id="thrv">50%</span></div>
+ </div>
+
+ <div class="stack">
+  <div class="card">
+   <h2>Pi readout (live)</h2>
+   <div class="stat"><span>Moisture</span><b id="pct">0%</b></div>
+   <div class="meter"><i id="bar"></i><b id="mark" style="left:50%"></b></div>
+   <div class="stat"><span>Status</span><span class="badge" id="state">DRY</span></div>
+   <div class="stat"><span>Confirm wet reads (3 needed)</span><div class="dots" id="dots"><span></span><span></span><span></span></div></div>
+  </div>
+  <div class="card">
+   <h2>Your phone</h2>
+   <div class="phone" id="phone"><div class="t">9:41 · notifications</div><div id="notifs"></div></div>
+  </div>
+ </div>
+</div>
+
+<div class="card" style="margin-top:14px"><h2>Event log</h2><div id="log"></div></div>
+
+<p class="how"><b>Try this:</b> press <i>Start leak</i> and watch the puddle spread until it touches the sensor. Press <i>Noise spike</i> to see a single false reading get ignored. Then <i>Fix pipe</i> and <i>Mop up water</i> to clear the alert. This uses the same logic as the Python program: 3 wet readings to confirm, 5 dry readings to clear, reminders every few seconds while the leak continues.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const SENSOR_DIST=180, TICK=500, CONFIRM=3, CLEAR=5, REMIND=6000;
+let leaking=false, w=0, spike=0, thr=.5, state="DRY", wet=0, dry=0, lastAlert=0, level=0;
+
+function stamp(){return new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+function log(t){const d=document.createElement("div");d.innerHTML="<b>"+stamp()+"</b> "+t;$("log").prepend(d)}
+function notify(kind,title,body){
+  const n=document.createElement("div");n.className="notif "+kind;
+  n.innerHTML="<b>💧 "+title+"</b><small>"+body+" · now</small>";
+  $("notifs").prepend(n);while($("notifs").children.length>4)$("notifs").lastChild.remove();
+  const p=$("phone");p.classList.remove("buzz");void p.offsetWidth;if(kind!=="ok")p.classList.add("buzz");
+}
+function emit(kind,pct){if(kind==='LEAK'||kind==='REMIND')beep(kind==='LEAK');
+  lastAlert=Date.now();
+  if(kind==="LEAK"){log("🚨 WATER DETECTED ("+pct+"%): alert sent");notify("bad","Leak detected under sink","Moisture at "+pct+"%")}
+  else if(kind==="CLEAR"){log("✅ Sensor dry again: all-clear sent");notify("ok","All clear","Sensor is dry again")}
+  else{log("⚠️ Still leaking ("+pct+"%): reminder sent");notify("warn","Still leaking!","Moisture at "+pct+"%")}
+}
+function tick(){
+  if(leaking)w=Math.min(230,w+$("speed").value*0.9);
+  const ground=Math.max(0,Math.min(1,(w-SENSOR_DIST+25)/45));
+  const noise=(Math.random()-.5)*.05;
+  level=Math.max(0,Math.min(1,ground*.92+noise+(spike>0?.8:0)));
+  if(spike>0)spike--;
+  const isWet=level>=thr;
+  if(isWet){wet++;dry=0}else{dry++;wet=0}
+  if(state==="DRY"&&wet>=CONFIRM){state="LEAK";emit("LEAK",Math.round(level*100))}
+  else if(state==="LEAK"){
+    if(dry>=CLEAR){state="DRY";emit("CLEAR",Math.round(level*100))}
+    else if(Date.now()-lastAlert>=REMIND)emit("REMIND",Math.round(level*100));
+  }
+  render();
+}
+function render(){
+  const pct=Math.round(level*100);
+  $("pct").textContent=pct+"%";$("bar").style.width=pct+"%";
+  $("state").textContent=state==="LEAK"?"LEAK DETECTED":"DRY";
+  $("state").className="badge"+(state==="LEAK"?" leak":"");
+  [...$("dots").children].forEach((d,i)=>d.className=i<Math.min(wet,CONFIRM)?"on":"");
+  const p=$("pud");p.setAttribute("rx",w);p.setAttribute("ry",Math.min(9,w/6));
+  $("wetglow").setAttribute("r",level>.2?18+level*10:0);
+  $("ledA").setAttribute("fill",state==="LEAK"?"#ff3b30":"#4a1d1a");
+  $("d1").style.display=$("d2").style.display=leaking?"block":"none";
+  document.body.classList.toggle("alarm",state==="LEAK");
+}
+$("bLeak").onclick=()=>{leaking=true;log("Pipe starts leaking")};
+$("bStop").onclick=()=>{leaking=false;log("Pipe fixed (puddle remains)")};
+$("bMop").onclick=()=>{w=0;log("Water mopped up")};
+$("bSpike").onclick=()=>{spike=1;log("Random electrical noise spike injected")};
+$("thr").oninput=e=>{thr=e.target.value/100;$("thrv").textContent=e.target.value+"%";$("mark").style.left=e.target.value+"%"};
+let snd=false,ac;
+function beep(big){if(!snd)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type="square";o.connect(g);g.connect(ac.destination);const t=ac.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(660,t+.2);if(big)o.frequency.setValueAtTime(880,t+.4);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+(big?.7:.4));o.start(t);o.stop(t+.7)}catch(e){}}
+$("bSnd").onclick=e=>{snd=!snd;e.target.textContent=snd?"🔊 Sound on":"🔇 Sound off";if(snd)beep(false)};
+setInterval(tick,TICK);render();
+log("System started. Monitoring 'under-sink' sensor.");
+</script>
+</body>
+</html>
